@@ -1,0 +1,2 @@
+# Shell scripts run by bash/zsh break on CRLF (`{\r` is a syntax error), whatever the checkout platform.
+app/src/main/assets/bootstrap/* text eol=lf

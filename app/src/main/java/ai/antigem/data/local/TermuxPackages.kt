@@ -78,9 +78,10 @@ internal object TermuxPackages {
         try {
             val status = File(dir, "status")
             status.createNewFile()
-            val profile = context.assets.open("bootstrap/zshrc").bufferedReader().use { it.readText() }
+            // A CRLF checkout (e.g. Windows autocrlf) must not reach bash/zsh: `{\r` is a syntax error there.
+            val profile = context.assets.open("bootstrap/zshrc").bufferedReader().use { it.readText() }.replace("\r\n", "\n")
             File(dir, "zshrc").writeText(profile.replace("@PACKAGE@", context.packageName))
-            val script = context.assets.open("bootstrap/install.sh").bufferedReader().use { it.readText() }
+            val script = context.assets.open("bootstrap/install.sh").bufferedReader().use { it.readText() }.replace("\r\n", "\n")
             plan.mirror?.let { id ->
                 // Pass the selected relative ID as data, never as shell source.
                 File(dir, "mirror").writeText(id)
