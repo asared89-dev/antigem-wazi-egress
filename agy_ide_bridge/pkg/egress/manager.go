@@ -211,6 +211,9 @@ func (m *Manager) Reset() Status {
 	m.status.CurrentProfile = p.ID
 	m.status.LastError = ""
 	m.status.LastRotationAt = ""
+	m.status.Rotations = 0
+	m.status.ResumedTurns = 0
+	m.status.LimitHits = 0
 	m.status.Note = "Egress reset (zero-setup defaults restored)"
 	st := m.status
 	m.mu.Unlock()
@@ -226,6 +229,12 @@ func (m *Manager) Register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/egress/disable", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost { http.Error(w, "method not allowed", 405); return }
 		writeJSON(w, m.SetEnabled(false))
+	})
+	mux.HandleFunc("/api/egress/auto_rotate", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost { http.Error(w, "method not allowed", 405); return }
+		v := r.URL.Query().Get("enabled")
+		m.SetAutoRotate(v == "1" || v == "true")
+		writeJSON(w, m.Status())
 	})
 	mux.HandleFunc("/api/egress/rotate", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost { http.Error(w, "method not allowed", 405); return }
@@ -246,6 +255,24 @@ func (m *Manager) Register(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/egress/profiles", func(w http.ResponseWriter, r *http.Request) {
 		m.mu.Lock(); defer m.mu.Unlock(); writeJSON(w, map[string]any{"profiles": m.profiles, "active": m.active})
+	})
+	mux.HandleFunc("/api/egress/select", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost { http.Error(w, "method not allowed", 405); return }
+		id := r.URL.Query().Get("id")
+		m.mu.Lock()
+		for i, p := range m.profiles {
+			if p.ID == id {
+				m.active = i
+				m.status.CurrentExit = p.Name
+				m.status.CurrentProfile = p.ID
+				m.status.LastError = ""
+				m.status.Note = "Selected exit: " + p.Name
+				break
+			}
+		}
+		st := m.status
+		m.mu.Unlock()
+		writeJSON(w, st)
 	})
 	mux.HandleFunc("/api/egress/provision", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost { http.Error(w, "method not allowed", 405); return }
