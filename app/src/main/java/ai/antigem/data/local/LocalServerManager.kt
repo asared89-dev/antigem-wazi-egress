@@ -307,6 +307,36 @@ object LocalServerManager {
                 Log.e(TAG, "[ServerManager] Failed to extract assets from bin/", e)
             }
         }
+        // Always ensure bundled tunnel backends are available for automatic WARP egress.
+        ensureBundledEgressBinaries(context, binDir)
+    }
+
+    /**
+     * Copies bundled WARP tunnel binaries (packaged as jniLibs lib*.so) into the bridge bin dir
+     * so egress provisioning works automatically without manual setup.
+     */
+    private fun ensureBundledEgressBinaries(context: Context, binDir: File) {
+        val nativeDir = File(context.applicationInfo.nativeLibraryDir)
+        val pairs = listOf(
+            "libwireproxy.so" to "wireproxy",
+            "libusque.so" to "usque",
+        )
+        for ((srcName, dstName) in pairs) {
+            try {
+                val src = File(nativeDir, srcName)
+                if (!src.isFile) continue
+                if (!binDir.exists()) binDir.mkdirs()
+                val dst = File(binDir, dstName)
+                val shouldCopy = !dst.exists() || dst.length() != src.length()
+                if (shouldCopy) {
+                    src.copyTo(dst, overwrite = true)
+                }
+                dst.setExecutable(true, false)
+                dst.setReadable(true, false)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to install bundled egress binary $srcName", e)
+            }
+        }
     }
 
     /**

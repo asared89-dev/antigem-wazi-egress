@@ -134,6 +134,11 @@ func FindMasqueBinary(homeDir string) string {
 		filepath.Join(homeDir, "bin"),
 	}
 	if homeDir != "" { dirs = append(dirs, filepath.Join(filepath.Dir(homeDir), "lib")) }
+	if nd := strings.TrimSpace(os.Getenv("ANTIGEM_NATIVE_LIB_DIR")); nd != "" { dirs = append(dirs, nd) }
+	for _, ld := range strings.Split(os.Getenv("LD_LIBRARY_PATH"), ":") {
+		ld = strings.TrimSpace(ld)
+		if ld != "" { dirs = append(dirs, ld) }
+	}
 	if exe, err := os.Executable(); err == nil { dirs = append(dirs, filepath.Dir(exe)) }
 	for _, d := range dirs {
 		for _, n := range names {
@@ -245,6 +250,11 @@ func FindWireProxyBinary(homeDir string) string {
 	if homeDir != "" {
 		dirs = append(dirs, filepath.Join(homeDir, "bin"))
 		dirs = append(dirs, filepath.Join(filepath.Dir(homeDir), "lib")) // sometimes native libs
+	}
+	if nd := strings.TrimSpace(os.Getenv("ANTIGEM_NATIVE_LIB_DIR")); nd != "" { dirs = append(dirs, nd) }
+	for _, ld := range strings.Split(os.Getenv("LD_LIBRARY_PATH"), ":") {
+		ld = strings.TrimSpace(ld)
+		if ld != "" { dirs = append(dirs, ld) }
 	}
 	if exe, err := os.Executable(); err == nil {
 		dirs = append(dirs, filepath.Dir(exe))
