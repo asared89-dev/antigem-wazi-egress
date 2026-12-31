@@ -271,7 +271,7 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onCheck
             Spacer(Modifier.height(4.dp))
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onChecked = onChecked)
+        Switch(checked = checked, onCheckedChange = onChecked)
     }
 }
 
