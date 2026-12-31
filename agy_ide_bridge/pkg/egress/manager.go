@@ -278,8 +278,16 @@ func (m *Manager) Register(mux *http.ServeMux) {
 		if r.Method != http.MethodPost { http.Error(w, "method not allowed", 405); return }
 		var body struct{ ProxyURL string `json:"proxy_url"`; Name string `json:"name"`; Type string `json:"type"`; Mode string `json:"mode"` }
 		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body)
+		mode := body.Mode
+		if mode == "" { mode = r.URL.Query().Get("mode") }
+		if mode == "masque" {
+			st, err := m.ProvisionMasque(r.Context())
+			if err != nil { m.mu.Lock(); m.status.LastError = err.Error(); st = m.status; m.mu.Unlock() }
+			writeJSON(w, st)
+			return
+		}
 		// Zero-setup WARP provisioning (full embedded): register WARP identity + config, start embedded tunnel when available.
-		if body.Mode == "warp" || (strings.TrimSpace(body.ProxyURL) == "" && body.Mode != "manual") {
+		if mode == "warp" || mode == "wireguard" || (strings.TrimSpace(body.ProxyURL) == "" && mode != "manual") {
 			st, err := m.ProvisionEmbeddedWARP(r.Context())
 			if err != nil {
 				// fallback: still return status with error; caller can provide manual proxy
@@ -602,6 +610,38 @@ func (m *Manager) ProvisionEmbeddedWARP(ctx context.Context) (Status, error) {
 	m.mu.Unlock()
 	_ = m.EnsureGateway()
 	return m.Status(), nil
+}
+
+func (m *Manager) ProvisionMasque(ctx context.Context) (Status, error) {
+	m.mu.Lock(); home := m.homeDir; m.mu.Unlock()
+	if home == "" { home = os.TempDir() }
+	bin := FindMasqueBinary(home)
+	if bin == "" {
+		err := fmt.Errorf("masque backend not found; place usque binary at %s or set ANTIGEM_MASQUE_BIN", filepath.Join(home, ".antigem_bridge", "bin", "usque"))
+		m.mu.Lock(); m.status.LastError = err.Error(); m.status.Note = "MASQUE unavailable (backend not bundled/found)"; st := m.status; m.mu.Unlock()
+		return st, err
+	}
+	backend := &MasqueBackend{BinPath: bin, DataDir: filepath.Join(home, ".antigem_bridge", "egress", "masque"), Socks: "127.0.0.1:25345"}
+	socks, err := backend.Start(ctx)
+	if err != nil {
+		m.mu.Lock(); m.status.LastError = "masque start failed: " + err.Error(); st := m.status; m.mu.Unlock()
+		return st, err
+	}
+	m.mu.Lock()
+	if m.backend != nil { _ = m.backend.Stop() }
+	m.backend = backend
+	p := ExitProfile{ID: "masque-" + randomHex(4), Name: "WARP MASQUE " + socks, Type: "socks5", ProxyURL: "socks5://" + socks, Note: "embedded MASQUE (usque) tunnel"}
+	m.profiles = append(m.profiles, p)
+	m.active = len(m.profiles) - 1
+	m.status.Enabled = true
+	m.status.CurrentExit = p.Name
+	m.status.CurrentProfile = p.ID
+	m.status.LastError = ""
+	m.status.Note = "WARP MASQUE provisioned (embedded usque tunnel active)"
+	st := m.status
+	m.mu.Unlock()
+	_ = m.EnsureGateway()
+	return st, nil
 }
 
 func (m *Manager) RotateWARP(ctx context.Context, reason string) (Status, error) {

@@ -174,13 +174,32 @@ fun EgressSettingsScreen() {
                             Spacer(Modifier.width(8.dp))
                             Text(activeLabel, color = activeColor, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                         }
-                        Text(state.currentExit.ifBlank { "Direct" }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            state.currentExit.ifBlank { "Direct" },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 12.dp),
+                            maxLines = 1
+                        )
                     }
                     Text(
-                        state.currentProfileId.ifBlank { "direct" },
+                        when {
+                            state.currentProfileId.startsWith("masque-") -> "WARP MASQUE"
+                            state.currentProfileId.startsWith("warp-") || state.currentExit.contains("WARP", ignoreCase = true) -> "WARP"
+                            state.currentProfileId == "direct" || state.currentProfileId.isBlank() -> "Direct"
+                            else -> state.currentExit.ifBlank { "Direct" }
+                        },
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold
                     )
+                    val endpoint = state.currentExit
+                        .replace("WARP MASQUE ", "")
+                        .replace("WARP ", "")
+                        .trim()
+                        .takeIf { it.contains(".") && (state.currentProfileId.startsWith("warp") || state.currentProfileId.startsWith("masque")) }
+                    if (endpoint != null) {
+                        Text(endpoint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text(
                         "Local gateway: ${if (state.gatewayAddr.isNotBlank()) "http://${state.gatewayAddr}" else "not running"}",
                         style = MaterialTheme.typography.bodyMedium,
@@ -219,10 +238,9 @@ fun EgressSettingsScreen() {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                     ExitRow(
                         title = "WARP built-in (MASQUE)",
-                        subtitle = "Not bundled in this build",
-                        selected = false,
-                        enabled = false,
-                        onClick = {}
+                        subtitle = if (state.currentProfileId.startsWith("masque-")) "Active · embedded MASQUE tunnel" else "Bundled · fresh MASQUE identities (usque)",
+                        selected = state.currentProfileId.startsWith("masque-"),
+                        onClick = { action("/api/egress/provision?mode=masque") }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                     ExitRow(

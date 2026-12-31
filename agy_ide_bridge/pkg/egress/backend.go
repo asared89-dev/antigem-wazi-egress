@@ -69,6 +69,84 @@ func (b *WireProxyBackend) Stop() error {
 	return nil
 }
 
+type MasqueBackend struct {
+	mu      sync.Mutex
+	BinPath string
+	DataDir string
+	Socks   string
+	cmd     *exec.Cmd
+}
+
+func (b *MasqueBackend) Name() string { return "masque-usque" }
+
+func (b *MasqueBackend) Start(ctx context.Context) (string, error) {
+	b.mu.Lock(); defer b.mu.Unlock()
+	if b.Socks != "" && b.cmd != nil && b.cmd.Process != nil { return b.Socks, nil }
+	if b.BinPath == "" { return "", fmt.Errorf("usque binary not configured") }
+	if err := os.MkdirAll(b.DataDir, 0o755); err != nil { return "", err }
+	_ = os.Chmod(b.BinPath, 0o755)
+	socks := b.Socks
+	if socks == "" { socks = "127.0.0.1:25345" }
+	configPath := filepath.Join(b.DataDir, "usque.json")
+	// Register if no config exists (usque creates config.json in its working dir).
+	if _, err := os.Stat(configPath); err != nil {
+		reg := exec.CommandContext(ctx, b.BinPath, "register", "-n", configPath)
+		reg.Dir = b.DataDir
+		reg.Stdout = os.Stdout
+		reg.Stderr = os.Stderr
+		if err := reg.Run(); err != nil {
+			// Some usque builds use different flags; try default registration.
+			reg2 := exec.CommandContext(ctx, b.BinPath, "register")
+			reg2.Dir = b.DataDir
+			reg2.Stdout = os.Stdout
+			reg2.Stderr = os.Stderr
+			_ = reg2.Run()
+		}
+	}
+	cmd := exec.CommandContext(ctx, b.BinPath, "socks", "--bind", socks, "-c", configPath)
+	cmd.Dir = b.DataDir
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil { return "", fmt.Errorf("start usque masque (%s): %w", b.BinPath, err) }
+	b.cmd = cmd
+	b.Socks = socks
+	time.Sleep(800 * time.Millisecond)
+	return socks, nil
+}
+
+func (b *MasqueBackend) Stop() error {
+	b.mu.Lock(); defer b.mu.Unlock()
+	if b.cmd == nil || b.cmd.Process == nil { return nil }
+	_ = b.cmd.Process.Kill()
+	_, _ = b.cmd.Process.Wait()
+	b.cmd = nil
+	return nil
+}
+
+func FindMasqueBinary(homeDir string) string {
+	if p := strings.TrimSpace(os.Getenv("ANTIGEM_MASQUE_BIN")); p != "" {
+		if st, err := os.Stat(p); err == nil && !st.IsDir() { return p }
+	}
+	names := []string{"usque", "usque.exe", "libusque.so", "masque", "libmasque.so"}
+	if runtime.GOOS == "windows" { names = []string{"usque.exe", "usque", "masque.exe", "masque"} }
+	dirs := []string{
+		filepath.Join(homeDir, ".antigem_bridge", "bin"),
+		filepath.Join(homeDir, "bin"),
+	}
+	if homeDir != "" { dirs = append(dirs, filepath.Join(filepath.Dir(homeDir), "lib")) }
+	if exe, err := os.Executable(); err == nil { dirs = append(dirs, filepath.Dir(exe)) }
+	for _, d := range dirs {
+		for _, n := range names {
+			p := filepath.Join(d, n)
+			if st, err := os.Stat(p); err == nil && !st.IsDir() { return p }
+		}
+	}
+	for _, n := range names {
+		if p, err := exec.LookPath(n); err == nil { return p }
+	}
+	return ""
+}
+
 func EnsureWireProxyBinary(ctx context.Context, homeDir string) (string, error) {
 	if p := FindWireProxyBinary(homeDir); p != "" { return p, nil }
 	if homeDir == "" { return "", fmt.Errorf("wireproxy binary not found (no home dir for bootstrap)") }
