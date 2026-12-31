@@ -533,7 +533,7 @@ func (m *Manager) ProvisionEmbeddedWARP(ctx context.Context) (Status, error) {
 	m.mu.Lock(); m.warpProfile = prof; m.mu.Unlock()
 
 	// Prefer embedded wireproxy backend (zero-setup if bundled/installed). Fallback to direct profile with WARP config metadata.
-	bin := FindWireProxyBinary(home)
+	bin, binErr := EnsureWireProxyBinary(ctx, home)
 	if bin != "" {
 		backend := &WireProxyBackend{BinPath: bin, Config: cfg, DataDir: filepath.Join(home, ".antigem_bridge", "egress"), Socks: "127.0.0.1:25344"}
 		socks, err := backend.Start(ctx)
@@ -555,17 +555,23 @@ func (m *Manager) ProvisionEmbeddedWARP(ctx context.Context) (Status, error) {
 		}
 		// fall through to config-only profile
 		m.mu.Lock(); m.status.LastError = "wireproxy start failed: "+err.Error(); m.mu.Unlock()
+	} else if binErr != nil {
+		m.mu.Lock(); m.status.LastError = binErr.Error(); m.mu.Unlock()
 	}
 
 	// No embedded tunnel binary found: store provisioned WARP config/profile for zero-setup handoff.
 	m.mu.Lock()
-	p := ExitProfile{ID: "warpcfg-" + randomHex(4), Name: "WARP config " + endpoint, Type: "direct", Note: "WARP provisioned; start bundled wireproxy/wg tunnel to activate"}
+	p := ExitProfile{ID: "warpcfg-" + randomHex(4), Name: "WARP config " + endpoint, Type: "direct", Note: "WARP provisioned; tunnel backend missing (see error)"}
 	m.profiles = append(m.profiles, p)
 	m.active = len(m.profiles) - 1
 	m.status.Enabled = true
 	m.status.CurrentExit = p.Name
 	m.status.CurrentProfile = p.ID
-	if m.status.LastError == "" { m.status.Note = "WARP provisioned (config ready, tunnel backend not found)" }
+	if m.status.LastError == "" {
+		m.status.Note = "WARP provisioned (config ready, tunnel backend not found)"
+	} else {
+		m.status.Note = "WARP provisioned (config ready, tunnel backend unavailable)"
+	}
 	m.mu.Unlock()
 	_ = m.EnsureGateway()
 	return m.Status(), nil
