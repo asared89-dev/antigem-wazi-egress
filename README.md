@@ -14,7 +14,7 @@
 [![Releases](https://img.shields.io/github/v/release/antigem/antigem?style=flat-square&label=Download)](https://github.com/antigem/antigem/releases)
 [![Total GitHub release downloads](https://img.shields.io/github/downloads/antigem/antigem/total?style=flat-square&label=Downloads&color=blue)](#github-downloads)
 
-[Download](https://github.com/antigem/antigem/releases) · [App guide](app-guide/README.md) · [Website](https://antigem.github.io/) · [Docs & guides](https://antigem.github.io/docs/) · [Changelog](CHANGELOG.md) · [Public statistics](https://antigem-analytics.xantosh121.workers.dev/) · [AntiGem for PC](https://github.com/antigem/antigem_for_pc) · [Plugin SDK](extension_docs/README.md) · [Discord](https://discord.gg/pJvvTDTc6G) · [WhatsApp community](https://chat.whatsapp.com/IGQX8q9zSVV0RarG70sclV) · [Donate](https://buymemomo.com/antigem)
+[Download](https://github.com/antigem/antigem/releases) · [App guide](app-guide/README.md) · [Website](https://antigem.github.io/) · [Docs & guides](https://antigem.github.io/docs/) · [Changelog](CHANGELOG.md) · [Public statistics](https://antigem-analytics.xantosh121.workers.dev/) · [AntiGem for PC](https://github.com/antigem/antigem_for_pc) · [Plugin SDK](extension_docs/README.md) · [Discord](https://discord.gg/pJvvTDTc6G) · [WhatsApp community](https://chat.whatsapp.com/IGQX8q9zSVV0RarG70sclV) · [Donate](#support-antigem)
 
 <br>
 
@@ -22,11 +22,21 @@
 
 **Get help, share what you build and hear about new releases first.**
 
-<br>
+</div>
 
-<img src="docs/readme/hero.webp" alt="AntiGem on a phone: code editor, live browser preview, Claude Code chat, Linux terminal and model picker" width="100%">
+## See it in action
+
+<div align="center">
+
+<a href="https://www.youtube.com/watch?v=byfWozxPh7w"><img src="docs/readme/showcase.webp" alt="Watch the two-minute AntiGem Android showcase on YouTube" width="100%"></a>
+
+**[Watch on YouTube · 2:00](https://www.youtube.com/watch?v=byfWozxPh7w)**
 
 </div>
+
+Follow two Codex subagents as they investigate duplicate messages in a sample Kotlin project. Ask a side question with `/btw`, inspect the diff in chat, then review the same change in the editor and Linux terminal.
+
+*Recorded on Android with AntiGem 3.0.0-beta.10. Some actions are sped up.*
 
 ---
 
@@ -37,18 +47,6 @@
 > Starting with the next release, I’m taking my design cues from [Eta](https://github.com/Mangi-11/Eta). [Mangi-11](https://github.com/Mangi-11) has a much better eye for the little things, right down to how a menu opens. I’m using Eta as the reference for the whole UI, starting with [chat and the sidebar](docs/eta_ui_guide/README.md). Thanks for making such a lovely app and sharing how it works.
 
 AI contributors working on the redesign should update the [progress tracker](docs/eta_ui_guide/PROGRESS.md) after each phase and follow the [phone testing workflow](docs/eta_ui_guide/README.md#ai-workflow-and-phone-testing) before moving on.
-
-## See it in action
-
-<div align="center">
-
-A full tour on a real phone: launch, chats, settings and themes, then Claude Code builds an animated solar system from one prompt, and it runs in the app's own terminal and browser. Real recording, sped up.
-
-<video src="https://github.com/user-attachments/assets/821731b9-9713-4988-b358-09dc62aef006" width="360" controls autoplay loop muted playsinline></video>
-
-</div>
-
----
 
 ## Screenshots
 
@@ -254,9 +252,15 @@ TelemetryDeck was removed in **2.0.8-beta.2**. Upcoming official Android beta an
 
 AntiGem is free, open-source and ad-free. It runs on tea, late nights, help from kind [contributors](https://github.com/antigem/antigem/graphs/contributors), and an alarming amount of electricity. Agents don't run on air — they run on electricity, and electricity (and momos) run on money.
 
-If AntiGem has saved you some time, rescued you from a laptop-less emergency, or just made coding on your phone feel unfairly cool, you can help restore the maintainer's momo budget:
+If AntiGem has saved you some time, rescued you from a laptop-less emergency, or just made coding on your phone feel unfairly cool, you can help restore the maintainer's momo budget.
+
+For **Nepal and international donations**, use Buy Me a Momo.
 
 [![Buy Me a Momo](https://img.shields.io/badge/Buy%20Me%20a%20Momo-%F0%9F%A5%9F%20buymemomo.com%2Fantigem-FF6B8A?style=for-the-badge)](https://buymemomo.com/antigem)
+
+In **India**, scan this QR code with any UPI app.
+
+<img src="app/src/main/res/drawable-nodpi/upi_donation.jpg" alt="UPI QR code for donations to AntiGem from India" width="300">
 
 **Broke too?** Totally fair. Starring the repo, telling a friend about AntiGem, or reporting a bug helps just as much — no momos were harmed in this decision.
 
