@@ -116,6 +116,12 @@ android {
             keyAlias = "antigem"
             keyPassword = "123456"
         }
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     // Separate port sets also keep the chroot, netcap and mini app offsets distinct.
@@ -127,6 +133,7 @@ android {
             buildConfigField("int", "BROWSER_MCP_PORT", "8768")
             // the Linux bridge for the Ubuntu chroot is packed (see hasChroot)
             buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("debug")}")
+            signingConfig = signingConfigs.getByName("debug")
         }
         release {
             buildConfigField("int", "BRIDGE_PORT", if (sideBySide) "1240" else "1236")
