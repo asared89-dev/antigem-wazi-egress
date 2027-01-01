@@ -652,6 +652,11 @@ func (m *Manager) RotateWARP(ctx context.Context, reason string) (Status, error)
 		m.mu.Lock(); m.status.LastError = "warp rotate: "+err.Error(); m.mu.Unlock()
 		return m.Rotate(reason), err
 	}
-	m.mu.Lock(); m.status.Note = "WARP rotated (fresh identity): " + reason; m.status.Rotations++; m.status.LastRotationAt = time.Now().UTC().Format(time.RFC3339); m.mu.Unlock()
+	m.mu.Lock()
+	m.status.Note = "WARP rotated (fresh identity): " + reason
+	m.status.Rotations++
+	m.status.LastRotationAt = time.Now().UTC().Format(time.RFC3339)
+	st = m.status
+	m.mu.Unlock()
 	return st, nil
 }
